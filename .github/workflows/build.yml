@@ -1,0 +1,84 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.isa }})
+    strategy:
+      fail-fast: false
+      matrix:
+        isa: [AVX2, AVX512]
+    runs-on: windows-2025-vs2026
+    defaults:
+      run:
+        shell: cmd
+    env:
+      _CL_: /arch:${{ matrix.isa }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check out windirstat 2.9.3
+        uses: actions/checkout@v6
+        with:
+          repository: windirstat/windirstat
+          ref: 40d77b693e1e1059aba21412268b3cbaa09cec62
+          path: source
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v3
+        with:
+          msbuild-architecture: x64
+
+      - name: Set up Windows SDK
+        uses: emmettlu/setup-winsdk@v2
+        with:
+          version: 10.0.26100.0
+
+      - name: Set up MSVC
+        uses: emmettlu/setup-msvc@v2
+        with:
+          version: 145
+          atlmfc: true
+
+      - name: Check out xxHash v0.8.3
+        uses: actions/checkout@v6
+        with:
+          repository: Cyan4973/xxHash
+          ref: e626a72bc2321cd320e953a0ccf1584cad60f363
+          path: source/contrib/xxhash
+
+      - name: Prepare language and license resources
+        run: bun scripts/resources.js
+
+      - name: Build
+        working-directory: source
+        run: |
+          msbuild windirstat.sln /m ^
+            /p:Configuration=Release ^
+            /p:Platform=x64 ^
+            /p:PlatformToolset=%PlatformToolset% ^
+            /p:VCToolsVersion=%VCToolsVersion% ^
+            /p:VCToolsInstallDir=%VCToolsInstallDir% ^
+            /p:WindowsTargetPlatformVersion=%UCRTVersion% ^
+            /p:Production=1 ^
+            /p:PreBuildEventUseInBuild=false
+
+      - name: Verify x64 binary
+        run: dumpbin /headers "source/build/WinDirStat_x64.exe" | findstr /c:"8664 machine (x64)"
+
+      - name: Stage executable
+        run: copy /y "source\build\WinDirStat_x64.exe" "WinDirStat_x64-${{ matrix.isa }}.exe"
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v7
+        with:
+          path: WinDirStat_x64-${{ matrix.isa }}.exe
+          archive: false
+          if-no-files-found: error
