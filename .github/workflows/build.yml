@@ -49,6 +49,7 @@ jobs:
         with:
           version: 143
           prefer-size: true
+          release: true
           atlmfc: true
 
       - name: Check out ${{ env.PROJECT_PATH }}
