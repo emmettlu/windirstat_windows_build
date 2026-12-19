@@ -19,17 +19,20 @@ jobs:
       run:
         shell: cmd
     env:
-      _CL_: /arch:${{ matrix.isa }}
+      _CL_: /arch:${{ matrix.isa }} /Os
+      PROJECT_REPOSITORY: windirstat/windirstat
+      PROJECT_VERSION: 40d77b693e1e1059aba21412268b3cbaa09cec62
+      PROJECT_PATH: source
+      PROJECT_BIN: WinDirStat
 
     steps:
-      - uses: actions/checkout@v6
+      - name: Enable long paths
+        run: |
+          git config --system core.longpaths true || exit /b 1
+          reg add HKLM\SYSTEM\CurrentControlSet\Control\FileSystem /v LongPathsEnabled /t REG_DWORD /d 1 /f
 
-      - name: Check out windirstat 2.9.3
+      - name: Check out build configuration
         uses: actions/checkout@v6
-        with:
-          repository: windirstat/windirstat
-          ref: 40d77b693e1e1059aba21412268b3cbaa09cec62
-          path: source
 
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v3
@@ -39,13 +42,21 @@ jobs:
       - name: Set up Windows SDK
         uses: emmettlu/setup-winsdk@v2
         with:
-          version: 10.0.26100.0
+          version: 10.0.19041.0
 
       - name: Set up MSVC
-        uses: emmettlu/setup-msvc@v2
+        uses: emmettlu/setup-msvc@v3
         with:
-          version: 145
+          version: 143
+          prefer-size: true
           atlmfc: true
+
+      - name: Check out ${{ env.PROJECT_PATH }}
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ env.PROJECT_REPOSITORY }}
+          ref: ${{ env.PROJECT_VERSION }}
+          path: ${{ env.PROJECT_PATH }}
 
       - name: Check out xxHash v0.8.3
         uses: actions/checkout@v6
@@ -57,30 +68,33 @@ jobs:
       - name: Prepare language and license resources
         run: bun scripts/resources.js
 
-      # Use VS 2022 MSBuild targets with the v145 compiler installed above.
       - name: Build
-        working-directory: source
+        working-directory: ${{ env.PROJECT_PATH }}
         run: |
-          set "VCToolsVersion="
           msbuild windirstat.sln /m ^
             /p:Configuration=Release ^
             /p:Platform=x64 ^
-            /p:PlatformToolset=v143 ^
+            /p:CLToolPath="%FILTERED_TOOLS%\x64" ^
+            /p:PlatformToolset=%PlatformToolset% ^
+            /p:VCToolsVersion=%VCToolsVersion% ^
             /p:LanguageStandard=stdcpplatest ^
             /p:VCToolsInstallDir=%VCToolsInstallDir% ^
             /p:WindowsTargetPlatformVersion=%UCRTVersion% ^
             /p:Production=1 ^
             /p:PreBuildEventUseInBuild=false
 
-      - name: Verify x64 binary
-        run: dumpbin /headers "source/build/WinDirStat_x64.exe" | findstr /c:"8664 machine (x64)"
+      - name: Verify binaries
+        uses: emmettlu/setup-msvc/verify@v3
+        with:
+          files: |
+            ${{ env.PROJECT_PATH }}/build/WinDirStat_x64.exe
 
       - name: Stage executable
-        run: copy /y "source\build\WinDirStat_x64.exe" "WinDirStat_x64-${{ matrix.isa }}.exe"
+        run: copy /y "source\build\WinDirStat_x64.exe" "%PROJECT_BIN%_Windows-${{ matrix.isa }}.exe"
 
-      - name: Upload executable
+      - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          path: WinDirStat_x64-${{ matrix.isa }}.exe
-          archive: false
           if-no-files-found: error
+          archive: false
+          path: ${{ env.PROJECT_BIN }}_${{ runner.os }}-${{ matrix.isa }}.exe
