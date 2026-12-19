@@ -79,6 +79,7 @@ jobs:
             /p:Configuration=Release ^
             /p:Platform=x64 ^
             /p:CLToolPath="%FILTERED_TOOLS%\x64" ^
+            /p:LinkToolPath="%FILTERED_TOOLS%\x64" ^
             /p:PlatformToolset=%PlatformToolset% ^
             /p:VCToolsVersion=%VCToolsVersion% ^
             /p:LanguageStandard=stdcpplatest ^
@@ -86,6 +87,9 @@ jobs:
             /p:WindowsTargetPlatformVersion=%UCRTVersion% ^
             /p:Production=1 ^
             /p:PreBuildEventUseInBuild=false
+
+      - name: Check linker invocation
+        run: if not exist "%FILTERED_TOOLS%\x64\link.exe.used" exit /b 1
 
       - name: Verify binaries
         uses: emmettlu/setup-msvc/verify@v3
