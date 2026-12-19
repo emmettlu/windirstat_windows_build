@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         isa: [AVX2, AVX512]
-    runs-on: windows-2025-vs2026
+    runs-on: windows-2022
     defaults:
       run:
         shell: cmd
@@ -57,13 +57,14 @@ jobs:
       - name: Prepare language and license resources
         run: bun scripts/resources.js
 
+      # Use VS 2022 MSBuild targets with the v145 compiler installed above.
       - name: Build
         working-directory: source
         run: |
           msbuild windirstat.sln /m ^
             /p:Configuration=Release ^
             /p:Platform=x64 ^
-            /p:PlatformToolset=%PlatformToolset% ^
+            /p:PlatformToolset=v143 ^
             /p:VCToolsVersion=%VCToolsVersion% ^
             /p:VCToolsInstallDir=%VCToolsInstallDir% ^
             /p:WindowsTargetPlatformVersion=%UCRTVersion% ^
