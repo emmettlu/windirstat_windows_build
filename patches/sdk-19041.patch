@@ -1,10 +1,17 @@
 diff --git a/windirstat/pch.h b/windirstat/pch.h
-index 49e0f90..cf708e8 100644
+index 49e0f90..6524262 100644
 --- a/windirstat/pch.h
 +++ b/windirstat/pch.h
-@@ -27,6 +27,12 @@
+@@ -26,7 +26,19 @@
+ #include <commdlg.h>
  #include <comdef.h>
  #include <dwmapi.h>
++#ifndef DWMWA_COLOR_DEFAULT
++inline constexpr DWORD DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
++inline constexpr DWORD DWMWA_WINDOW_CORNER_PREFERENCE = 33;
++inline constexpr DWORD DWMWA_BORDER_COLOR = 34;
++enum DWM_WINDOW_CORNER_PREFERENCE { DWMWCP_ROUNDSMALL = 3 };
++#endif
  #include <fdi.h>
 +#include <algorithm>
 +namespace Gdiplus
