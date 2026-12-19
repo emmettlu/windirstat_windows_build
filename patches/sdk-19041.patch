@@ -1,0 +1,17 @@
+diff --git a/windirstat/pch.h b/windirstat/pch.h
+index 49e0f90..cf708e8 100644
+--- a/windirstat/pch.h
++++ b/windirstat/pch.h
+@@ -27,6 +27,12 @@
+ #include <comdef.h>
+ #include <dwmapi.h>
+ #include <fdi.h>
++#include <algorithm>
++namespace Gdiplus
++{
++    using std::min;
++    using std::max;
++}
+ #include <gdiplus.h>
+ #include <olectl.h>
+ #include <powrprof.h>

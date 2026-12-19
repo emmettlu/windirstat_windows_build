@@ -65,6 +65,10 @@ jobs:
           ref: e626a72bc2321cd320e953a0ccf1584cad60f363
           path: source/contrib/xxhash
 
+      - name: Apply SDK 19041 compatibility patch
+        working-directory: ${{ env.PROJECT_PATH }}
+        run: git apply --ignore-space-change ../patches/sdk-19041.patch
+
       - name: Prepare language and license resources
         run: bun scripts/resources.js
 
