@@ -61,6 +61,7 @@ jobs:
       - name: Build
         working-directory: source
         run: |
+          set "VCToolsVersion="
           msbuild windirstat.sln /m ^
             /p:Configuration=Release ^
             /p:Platform=x64 ^
